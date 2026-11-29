@@ -3,8 +3,11 @@
 #include "tkjhat/sdk.h"
 #include <string.h>
 
-void display_text(const char *text) {
-  xSemaphoreTake(i2c_mutex, portMAX_DELAY);
+QueueHandle_t oled_queue;
+
+static char last_message[MESSAGE_SIZE];
+
+static void render_text(const char *text) {
   clear_display();
 
   size_t length = strlen(text);
@@ -28,15 +31,65 @@ void display_text(const char *text) {
     curr += count;
     y += 10;
   }
-  xSemaphoreGive(i2c_mutex);
 }
 
-void display_menu(MenuSelection selection) {
-  xSemaphoreTake(i2c_mutex, portMAX_DELAY);
+static void render_menu(MenuSelection selection) {
   clear_display();
   write_text_xy(0, 0, selection == TILT ? "> Tilt" : "  Tilt");
   write_text_xy(0, 16, selection == TAP ? "> Tap" : "  Tap");
   write_text_xy(
       0, 32, selection == LAST_MESSAGE ? "> Last message" : "  Last message");
+}
+
+void display_task(void *pvParameters) {
+  (void)pvParameters;
+  DisplayRequest request;
+
+  xSemaphoreTake(i2c_mutex, portMAX_DELAY);
+  init_display();
   xSemaphoreGive(i2c_mutex);
+
+  while (1) {
+    if (xQueueReceive(oled_queue, &request, portMAX_DELAY) == pdPASS) {
+      xSemaphoreTake(i2c_mutex, portMAX_DELAY);
+      switch (request.action) {
+      case DISPLAY_TEXT:
+        render_text(request.text);
+        break;
+      case DISPLAY_MENU:
+        render_menu(request.selection);
+        break;
+      case DISPLAY_RECEIVED_MESSAGE:
+        memcpy(last_message, request.text, sizeof(last_message));
+        render_text(last_message[0] ? last_message : "No messages yet");
+        break;
+      case DISPLAY_LAST_MESSAGE:
+        render_text(last_message[0] ? last_message : "No messages yet");
+        break;
+      }
+      xSemaphoreGive(i2c_mutex);
+    }
+  }
+}
+
+void display_text(const char *text) {
+  DisplayRequest request = {.action = DISPLAY_TEXT};
+  strncpy(request.text, text, sizeof(request.text) - 1);
+  xQueueSend(oled_queue, &request, portMAX_DELAY);
+}
+
+void display_menu(MenuSelection selection) {
+  DisplayRequest request = {.action = DISPLAY_MENU, .selection = selection};
+  xQueueSend(oled_queue, &request, portMAX_DELAY);
+}
+
+void display_last_message(void) {
+  DisplayRequest request = {.action = DISPLAY_LAST_MESSAGE};
+  xQueueSend(oled_queue, &request, portMAX_DELAY);
+}
+
+void display_receive_message(const char *message) {
+  DisplayRequest request = {.action = DISPLAY_RECEIVED_MESSAGE};
+  strncpy(request.text, message, sizeof(request.text) - 1);
+  xQueueSend(oled_queue, &request, portMAX_DELAY);
 }

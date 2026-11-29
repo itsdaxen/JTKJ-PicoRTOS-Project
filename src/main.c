@@ -1,3 +1,4 @@
+#include "display.h"
 #include "hardware.h"
 #include "input/input.h"
 #include "receiver/com.h"
@@ -20,14 +21,13 @@ int main() {
 
   init_button1();
   init_button2();
-  init_display();
   init_led();
   set_led_status(false);
 
   i2c_mutex = xSemaphoreCreateMutex();
   message_queue = xQueueCreate(5, MESSAGE_SIZE);
   led_queue = xQueueCreate(5, MESSAGE_SIZE);
-  oled_queue = xQueueCreate(5, MESSAGE_SIZE);
+  oled_queue = xQueueCreate(5, sizeof(DisplayRequest));
   if (i2c_mutex == NULL) {
     printf("__I2C mutex creation failed__\n");
     return 0;
@@ -56,8 +56,8 @@ int main() {
     printf("__LED task initialization failed!__\n");
     return 0;
   }
-  if (xTaskCreate(oled_task, "OLed task", DEFAULT_STACK_SIZE, NULL, 1, NULL) !=
-      pdPASS) {
+  if (xTaskCreate(display_task, "Display task", DEFAULT_STACK_SIZE, NULL, 1,
+                  NULL) != pdPASS) {
     printf("__OLED task initialization failed!__\n");
     return 0;
   }

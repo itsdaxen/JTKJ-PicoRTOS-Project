@@ -123,7 +123,7 @@ void input_task(void *arg) {
     if (previous_ui_state == UI_MENU_SELECTION_CONFIRMED &&
         ui.state == UI_OUTSIDE_MENU) {
       if (ui.input_mode == INBOX_MODE) {
-        display_text("Inbox not connected");
+        display_last_message();
       } else {
         display_text(editor.text);
       }

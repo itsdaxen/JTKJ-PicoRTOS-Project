@@ -1,4 +1,4 @@
-#include "../hardware.h"
+#include "../display.h"
 #include "FreeRTOS.h"
 #include "com.h"
 #include "frtos.h"
@@ -8,7 +8,6 @@
 #include <stdio.h>
 QueueHandle_t message_queue;
 QueueHandle_t led_queue;
-QueueHandle_t oled_queue;
 typedef enum { RECEIVE, SEND } communicationstates;
 static communicationstates current = RECEIVE;
 void test_task(void *pvParameters) {
@@ -22,7 +21,6 @@ void led_task(void *pvParameters) {
   char received[MESSAGE_SIZE];
   while (1) {
     if (xQueueReceive(led_queue, received, portMAX_DELAY) == pdPASS) {
-      printf("__LED received: %s__\n", received);
       hello_blink(received);
     }
   }
@@ -67,18 +65,6 @@ void hello_blink(const char *message) {
   }
 }
 
-void oled_task(void *pvParameters) {
-  char display[MESSAGE_SIZE];
-  printf("__Initializing OLED display__\n");
-  while (1) {
-    if (xQueueReceive(oled_queue, display, portMAX_DELAY) == pdPASS) {
-      xSemaphoreTake(i2c_mutex, portMAX_DELAY);
-      clear_display();
-      write_text_xy(0, 0, display);
-      xSemaphoreGive(i2c_mutex);
-    }
-  }
-}
 void receive_task(void *pvParameters) {
   receive_message((QueueHandle_t)pvParameters);
 }
@@ -110,7 +96,7 @@ void com_state_machine(void *pvParameters) {
       if (xQueueReceive(message_queue, received_message, 0) == pdPASS) {
         // printf("__[STATE] Sending message:__ %s \n", received_message);
         xQueueSend(led_queue, received_message, 0);
-        xQueueSend(oled_queue, received_message, 0);
+        display_receive_message(received_message);
         send_message(received_message);
         current = RECEIVE;
         // printf("__[TRANSITION] RECEIVE -> SEND__\n", received_message);
