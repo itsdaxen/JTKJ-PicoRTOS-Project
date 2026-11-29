@@ -2,8 +2,8 @@
 #define LED_H
 
 #include "FreeRTOS.h"
+#include "com/com.h"
 #include "queue.h"
-#include "receiver/com.h"
 #include <stdbool.h>
 
 typedef enum { LED_MESSAGE, LED_SEND_CONFIRMATION } LedAction;

@@ -1,4 +1,5 @@
 #include "input.h"
+#include "../com/com.h"
 #include "../display.h"
 #include "../hardware.h"
 #include "../led.h"
@@ -98,7 +99,7 @@ void input_task(void *arg) {
         ButtonEvent event2 =
             detect_button_event(&button2, btn2_pressed, xTaskGetTickCount());
         if (event2 == BUTTON_HOLD) {
-          printf("%s  \n", editor.text);
+          send_message(editor.text);
           if (!led_confirm_send()) {
             printf("__LED queue full; send feedback skipped__\n");
           }

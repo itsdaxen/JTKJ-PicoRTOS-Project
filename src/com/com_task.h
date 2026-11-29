@@ -1,5 +1,5 @@
-#ifndef FRTOS_TASK_H
-#define FRTOS_TASK_H
+#ifndef COM_TASK_H
+#define COM_TASK_H
 
 #include "FreeRTOS.h"
 #include "queue.h"

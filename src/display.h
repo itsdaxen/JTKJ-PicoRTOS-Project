@@ -2,9 +2,10 @@
 #define DISPLAY_H
 
 #include "FreeRTOS.h"
+#include "com/com.h"
 #include "input/menu.h"
 #include "queue.h"
-#include "receiver/com.h"
+#include <stdbool.h>
 
 typedef enum {
   DISPLAY_TEXT,
@@ -26,6 +27,6 @@ void display_task(void *pvParameters);
 void display_text(const char *text);
 void display_menu(MenuSelection selection);
 void display_last_message(void);
-void display_receive_message(const char *message);
+bool display_receive_message(const char *message);
 
 #endif

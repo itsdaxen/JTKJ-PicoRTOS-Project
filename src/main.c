@@ -1,9 +1,9 @@
+#include "com/com.h"
+#include "com/com_task.h"
 #include "display.h"
 #include "hardware.h"
 #include "input/input.h"
 #include "led.h"
-#include "receiver/com.h"
-#include "receiver/frtos.h"
 #include "tkjhat/sdk.h"
 #include <FreeRTOS.h>
 #include <stdio.h>

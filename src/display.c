@@ -73,8 +73,12 @@ void display_task(void *pvParameters) {
 }
 
 void display_text(const char *text) {
+  if (text == NULL) {
+    return;
+  }
   DisplayRequest request = {.action = DISPLAY_TEXT};
   strncpy(request.text, text, sizeof(request.text) - 1);
+  request.text[sizeof(request.text) - 1] = '\0';
   xQueueSend(oled_queue, &request, portMAX_DELAY);
 }
 
@@ -88,8 +92,12 @@ void display_last_message(void) {
   xQueueSend(oled_queue, &request, portMAX_DELAY);
 }
 
-void display_receive_message(const char *message) {
+bool display_receive_message(const char *message) {
+  if (message == NULL) {
+    return false;
+  }
   DisplayRequest request = {.action = DISPLAY_RECEIVED_MESSAGE};
   strncpy(request.text, message, sizeof(request.text) - 1);
-  xQueueSend(oled_queue, &request, portMAX_DELAY);
+  request.text[sizeof(request.text) - 1] = '\0';
+  return xQueueSend(oled_queue, &request, 0) == pdPASS;
 }

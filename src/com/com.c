@@ -57,4 +57,9 @@ BaseType_t receive_message(QueueHandle_t message_queue) {
   }
 }
 
-void send_message(const char *message) { printf("%s  \n", message); }
+void send_message(const char *message) {
+  if (message == NULL) {
+    return;
+  }
+  printf("%s  \n", message);
+}
