@@ -5,7 +5,8 @@
 bool initialize_imu(void) {
   if (init_ICM42670() == 0) {
     if (ICM42670_start_with_default_values() != 0) {
-      printf("__ICM-42670P could not initialize accelerometer or gyroscope__\n");
+      printf(
+          "__ICM-42670P could not initialize accelerometer or gyroscope__\n");
       return false;
     }
   } else {
