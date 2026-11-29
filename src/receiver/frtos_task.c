@@ -1,14 +1,14 @@
-#include "frtos_task.h"
+#include "frtos.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
 #include "tkjhat/sdk.h"
-#include "string.h"
 #include <stdio.h>
 #include "com.h"
-static QueueHandle_t message_queue;
-static QueueHandle_t led_queue;
-static QueueHandle_t oled_queue; 
+#include "../hardware.h"
+QueueHandle_t message_queue;
+QueueHandle_t led_queue;
+QueueHandle_t oled_queue;
 typedef enum {
     RECEIVE,
     SEND
@@ -24,7 +24,6 @@ void test_task(void *pvParameters) {
 
 void led_task(void *pvParameters) {
     char received[MESSAGE_SIZE];
-    init_led();
     while(1) {
         if (xQueueReceive(led_queue, received, portMAX_DELAY) == pdPASS) {
             printf("__LED received: %s__\n", received);
@@ -80,13 +79,14 @@ void hello_blink (const char *message) {
 
 void oled_task (void *pvParameters) {
     char display[MESSAGE_SIZE];
-    init_display();
-    printf("Initializing OLED display\n");
+    printf("__Initializing OLED display__\n");
     while (1) {
         if (xQueueReceive(oled_queue, display, portMAX_DELAY) == pdPASS) {
+            xSemaphoreTake(i2c_mutex, portMAX_DELAY);
             clear_display();
             write_text_xy(0, 0, display);
             write_text_xy(0, 16, "HELLO");
+            xSemaphoreGive(i2c_mutex);
         }
     }
 }
@@ -131,34 +131,5 @@ void com_state_machine(void *pvParameters) {
             break;
         }
         vTaskDelay(pdMS_TO_TICKS(1));
-    }
-}
-void initialize_task(void) {
-    message_queue = xQueueCreate(5, MESSAGE_SIZE);
-    led_queue = xQueueCreate(5, MESSAGE_SIZE);
-    oled_queue = xQueueCreate(5, MESSAGE_SIZE);
-    if (message_queue == NULL) {
-        printf("Message queue initialization failed!\n");
-        return;
-    }
-    if (led_queue == NULL) {
-        printf("LED queue initialization failed!\n");
-        return;
-    }
-    if (oled_queue == NULL) {
-        printf("OLED queue initialization failed!\n");
-        return;
-    }
-    // if (xTaskCreate(test_task, "Test task", 255, NULL, 2, NULL) != pdPASS) {
-        // printf("Test task initialization failed!\n");
-    // }
-    if (xTaskCreate(led_task, "Led task", 255, NULL, 1, NULL) != pdPASS) {
-        printf("LED task initialization failed!\n");
-    }
-    if (xTaskCreate(oled_task, "OLed task", 1024, NULL, 1, NULL) != pdPASS) {
-        printf("OLED task initialization failed!\n");
-    }
-    if (xTaskCreate(com_state_machine, "Communication 2 state machine", 255, NULL, 1, NULL) != pdPASS) {
-        printf("Com task initialization failed!\n");
     }
 }

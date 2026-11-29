@@ -1,5 +1,6 @@
 #include "input.h"
 #include "../display.h"
+#include "../hardware.h"
 #include "buttons.h"
 #include "editor.h"
 #include "imu.h"
@@ -24,7 +25,10 @@ void input_task(void *arg) {
   Editor editor = {0};
   TapDetector taps = {.first_run = true};
 
-  if (!initialize_imu()) {
+  xSemaphoreTake(i2c_mutex, portMAX_DELAY);
+  bool imu_ready = initialize_imu();
+  xSemaphoreGive(i2c_mutex);
+  if (!imu_ready) {
     vTaskDelete(NULL);
     return;
   }
@@ -53,7 +57,10 @@ void input_task(void *arg) {
       button1.hold_handled = false;
       button2.hold_handled = false;
     } else {
-      if (read_imu(&sample)) {
+      xSemaphoreTake(i2c_mutex, portMAX_DELAY);
+      bool sample_ready = read_imu(&sample);
+      xSemaphoreGive(i2c_mutex);
+      if (sample_ready) {
         if (ui.input_mode == TILT_MODE) {
           tilt_symbol = detect_tilt_symbol(sample.ax, sample.ay, sample.az);
         }

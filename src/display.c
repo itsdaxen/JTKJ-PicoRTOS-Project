@@ -1,8 +1,10 @@
 #include "display.h"
+#include "hardware.h"
 #include "tkjhat/sdk.h"
 #include <string.h>
 
 void display_text(const char *text) {
+  xSemaphoreTake(i2c_mutex, portMAX_DELAY);
   clear_display();
 
   size_t length = strlen(text);
@@ -26,12 +28,15 @@ void display_text(const char *text) {
     curr += count;
     y += 10;
   }
+  xSemaphoreGive(i2c_mutex);
 }
 
 void display_menu(MenuSelection selection) {
+  xSemaphoreTake(i2c_mutex, portMAX_DELAY);
   clear_display();
   write_text_xy(0, 0, selection == TILT ? "> Tilt" : "  Tilt");
   write_text_xy(0, 16, selection == TAP ? "> Tap" : "  Tap");
   write_text_xy(
       0, 32, selection == LAST_MESSAGE ? "> Last message" : "  Last message");
+  xSemaphoreGive(i2c_mutex);
 }

@@ -112,6 +112,8 @@ add_subdirectory(examples/hello_serial_bidirectional_client)
 # If you add the headers in a different directory, you should use: target_include_directories
 add_executable(${MAIN_TARGET}
     src/main.c
+    src/receiver/com.c
+    src/receiver/frtos_task.c
     src/display.c
     src/input/input.c
     src/input/imu.c
