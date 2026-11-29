@@ -1,6 +1,7 @@
 #include "display.h"
 #include "hardware.h"
 #include "input/input.h"
+#include "led.h"
 #include "receiver/com.h"
 #include "receiver/frtos.h"
 #include "tkjhat/sdk.h"
@@ -21,12 +22,10 @@ int main() {
 
   init_button1();
   init_button2();
-  init_led();
-  set_led_status(false);
 
   i2c_mutex = xSemaphoreCreateMutex();
   message_queue = xQueueCreate(5, MESSAGE_SIZE);
-  led_queue = xQueueCreate(5, MESSAGE_SIZE);
+  led_queue = xQueueCreate(5, sizeof(LedRequest));
   oled_queue = xQueueCreate(5, sizeof(DisplayRequest));
   if (i2c_mutex == NULL) {
     printf("__I2C mutex creation failed__\n");

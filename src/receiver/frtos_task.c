@@ -1,67 +1,18 @@
 #include "../display.h"
+#include "../led.h"
 #include "FreeRTOS.h"
 #include "com.h"
 #include "frtos.h"
 #include "queue.h"
 #include "task.h"
-#include "tkjhat/sdk.h"
 #include <stdio.h>
 QueueHandle_t message_queue;
-QueueHandle_t led_queue;
 typedef enum { RECEIVE, SEND } communicationstates;
 static communicationstates current = RECEIVE;
 void test_task(void *pvParameters) {
   while (1) {
     // printf("Test task is running!\n");
     vTaskDelay(pdMS_TO_TICKS(1000));
-  }
-}
-
-void led_task(void *pvParameters) {
-  char received[MESSAGE_SIZE];
-  while (1) {
-    if (xQueueReceive(led_queue, received, portMAX_DELAY) == pdPASS) {
-      hello_blink(received);
-    }
-  }
-}
-
-void hello_blink(const char *message) {
-  int i = 0;
-  while (message[i] != '\0') {
-    if (message[i] == '.') {
-      // For dots, the led will be 1s on
-      set_led_status(true);
-      vTaskDelay(pdMS_TO_TICKS(1000));
-      set_led_status(false);
-      if (message[i + 1] == '-' || message[i + 1] == '.') {
-        vTaskDelay(pdMS_TO_TICKS(1000));
-      }
-    } else if (message[i] == '-') {
-      // For dash, the led will be 3s on
-      set_led_status(true);
-      vTaskDelay(pdMS_TO_TICKS(3000));
-      set_led_status(false);
-      if (message[i + 1] == '-' || message[i + 1] == '.') {
-        vTaskDelay(pdMS_TO_TICKS(1000));
-      }
-    } else if (message[i] == ' ') {
-      if (message[i + 1] == ' ') {
-        if (message[i + 2] == '\0') {
-          set_led_status(false);
-          break;
-        } else {
-          set_led_status(false);
-          vTaskDelay(pdMS_TO_TICKS(7000));
-          i += 2;
-          continue;
-        }
-      } else {
-        set_led_status(false);
-        vTaskDelay(pdMS_TO_TICKS(3000));
-      }
-    }
-    i++;
   }
 }
 
@@ -75,8 +26,6 @@ void process_task(void *pvParameters) {
     if (xQueueReceive(message_queue, received_mes, portMAX_DELAY) == pdPASS) {
       // printf("__Message from Queue:__ %s\n", received_mes);
       send_message(received_mes);
-    }
-    if (xQueueReceive(led_queue, received_mes, portMAX_DELAY) == pdPASS) {
     }
   }
 }
@@ -95,7 +44,9 @@ void com_state_machine(void *pvParameters) {
     case SEND:
       if (xQueueReceive(message_queue, received_message, 0) == pdPASS) {
         // printf("__[STATE] Sending message:__ %s \n", received_message);
-        xQueueSend(led_queue, received_message, 0);
+        if (!led_play_message(received_message)) {
+          printf("__LED queue full; playback skipped__\n");
+        }
         display_receive_message(received_message);
         send_message(received_message);
         current = RECEIVE;
