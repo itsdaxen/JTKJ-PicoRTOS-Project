@@ -75,7 +75,6 @@ void oled_task(void *pvParameters) {
       xSemaphoreTake(i2c_mutex, portMAX_DELAY);
       clear_display();
       write_text_xy(0, 0, display);
-      write_text_xy(0, 16, "HELLO");
       xSemaphoreGive(i2c_mutex);
     }
   }
